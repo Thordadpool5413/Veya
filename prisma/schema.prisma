@@ -1,0 +1,228 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model UserProfile {
+  id                String                @id @default(cuid())
+  nickname          String
+  exactAge          Int
+  ageBand           String
+  ageMode           String
+  privacyPreference String
+  companionTone     String                @default("gentle")
+  answerDepth       String                @default("balanced")
+  theme             String
+  subscriptionPlan  String
+  consentStatus     String
+  guardianEmail     String?
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+
+  guardianConsent       GuardianConsent?
+  dailyCheckIns         DailyCheckIn[]
+  cycleEntries          CycleEntry[]
+  journalEntries        JournalEntry[]
+  productPreferences    ProductPreference[]
+  comfortItems          ComfortItem[]
+  conversationScripts   ConversationScript[]
+  guideChatSessions     GuideChatSession[]
+  guideMessages         GuideMessage[]
+  safetyEvents          SafetyEvent[]
+  privacyConsentRecords PrivacyConsentRecord[]
+  themeSetting          ThemeSetting?
+  subscription          Subscription?
+  exportRequests        ExportRequest[]
+}
+
+model GuardianConsent {
+  id               String     @id @default(cuid())
+  userProfileId    String     @unique
+  guardianName     String
+  guardianEmail    String
+  consentStatus    String
+  consentDate      DateTime?
+  consentMethod    String
+  policyVersion    String
+  canManageBilling Boolean    @default(true)
+  canReceiveSummaries Boolean @default(true)
+
+  userProfile UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+}
+
+model DailyCheckIn {
+  id            String   @id @default(cuid())
+  userProfileId String
+  date          String
+  mood          String
+  bodyClue      String
+  flow          String
+  painLevel     String
+  craving       String
+  comfortItem   String
+  productFeel   String
+  journalNote   String
+  createdAt     DateTime @default(now())
+
+  userProfile UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+
+  @@index([userProfileId, date])
+}
+
+model CycleEntry {
+  id            String   @id @default(cuid())
+  userProfileId String
+  startDate     String
+  endDate       String
+  flowLevel     String
+  symptoms      Json
+  painLevel     String
+  moodConnection String
+  sleep         String
+  energy        String
+  notes         String
+  createdAt     DateTime @default(now())
+
+  userProfile UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+}
+
+model JournalEntry {
+  id                 String   @id @default(cuid())
+  userProfileId      String
+  date               String
+  entryType          String
+  title              String
+  content            String
+  mood               String
+  tags               Json
+  privateByDefault   Boolean  @default(true)
+  sharedWithGuardian Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  userProfile UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+}
+
+model ProductPreference {
+  id            String   @id @default(cuid())
+  userProfileId String
+  productType   String
+  comfortRating Int
+  leakConcern   Int
+  schoolUse     Int
+  nightUse      Int
+  wouldUseAgain Boolean
+  wantsAdultHelp Boolean
+  notes         String
+
+  userProfile UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+}
+
+model ComfortItem {
+  id            String   @id @default(cuid())
+  userProfileId String
+  itemName      String
+  itemType      String
+  helpfulFor    String
+  usedDuringCycle Boolean
+  notes         String
+
+  userProfile UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+}
+
+model ConversationScript {
+  id            String   @id @default(cuid())
+  userProfileId String
+  scriptType    String
+  recipientType String
+  generatedText String
+  sharedStatus  String
+  createdAt     DateTime @default(now())
+
+  userProfile UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+}
+
+model GuideChatSession {
+  id             String   @id @default(cuid())
+  userProfileId  String
+  ageAtTime      Int
+  modeAtTime     String
+  startedAt      DateTime @default(now())
+  lastUpdatedAt  DateTime @updatedAt
+  safetyFlagCount Int     @default(0)
+  summary        String
+
+  userProfile UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+  messages    GuideMessage[]
+}
+
+model GuideMessage {
+  id                  String   @id @default(cuid())
+  chatSessionId       String
+  role                String
+  messageText         String
+  safetyCategory      String
+  trustedAdultRecommended Boolean @default(false)
+  createdAt           DateTime @default(now())
+
+  chatSession GuideChatSession @relation(fields: [chatSessionId], references: [id], onDelete: Cascade)
+}
+
+model SafetyEvent {
+  id                   String   @id @default(cuid())
+  userProfileId        String
+  eventCategory        String
+  triggerSource        String
+  actionTaken          String
+  trustedAdultRecommended Boolean @default(false)
+  createdAt            DateTime @default(now())
+
+  userProfile UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+}
+
+model PrivacyConsentRecord {
+  id            String   @id @default(cuid())
+  userProfileId String
+  consentType   String
+  policyVersion String
+  accepted      Boolean
+  acceptedDate  DateTime
+
+  userProfile UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+}
+
+model ThemeSetting {
+  id            String   @id @default(cuid())
+  userProfileId String   @unique
+  themeName     String
+  customColors  Json?
+  appIconChoice String
+
+  userProfile UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+}
+
+model Subscription {
+  id             String   @id @default(cuid())
+  userProfileId  String   @unique
+  planName       String
+  status         String
+  startDate      DateTime?
+  renewalDate    DateTime?
+  managedByGuardian Boolean @default(false)
+
+  userProfile UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+}
+
+model ExportRequest {
+  id            String   @id @default(cuid())
+  userProfileId String
+  requestType   String
+  status        String
+  createdAt     DateTime @default(now())
+
+  userProfile UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+}
